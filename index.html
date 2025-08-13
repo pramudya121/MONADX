@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monadscam | Blockchain Staking Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.8.0/dist/web3.min.js"></script>
+    <style>
+        /* Base Styles */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #10b981;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --overlay: rgba(0, 0, 0, 0.7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--dark);
+            color: var(--light);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Background Image */
+        .background-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+        }
+
+        .background-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.7);
+        }
+
+        /* Sakura Animation */
+        .sakura-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .sakura {
+            position: absolute;
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0.8;
+            animation: falling linear infinite;
+        }
+
+        @keyframes falling {
+            0% {
+                top: -10%;
+                transform: translateX(0) rotate(0deg);
+            }
+            100% {
+                top: 110%;
+                transform: translateX(500px) rotate(360deg);
+            }
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--light);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background-color: var(--primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Wallet Connection */
+        .wallet-container {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .wallet-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .wallet-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .wallet-btn img {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Staking Card */
+        .card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--light);
+        }
+
+        .card-apy {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            margin-bottom: 1.5rem;
+        }
+
+        .card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Input */
+        .input-group {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .input-field {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--light);
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.3);
+        }
+
+        .input-max {
+            position: absolute;
+            right: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(79, 70, 229, 0.2);
+            color: var(--primary);
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .input-max:hover {
+            background: rgba(79, 70, 229, 0.3);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Wallet Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--overlay);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: var(--dark);
+            border-radius: 16px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            color: white;
+        }
+
+        .wallet-options {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .wallet-option {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .wallet-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        .wallet-option img {
+            width: 32px;
+            height: 32px;
+        }
+
+        .wallet-name {
+            font-weight: 600;
+        }
+
+        /* Connected Wallet */
+        .connected-wallet {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .wallet-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wallet-address {
+            font-family: monospace;
+        }
+
+        .wallet-disconnect {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .wallet-disconnect:hover {
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .wallet-container {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .wallet-btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .card-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Image -->
+    <div class="background-container">
+        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/2d7ddb64-70f9-4f23-b7b6-3b8be621f668.png" alt="Snow-covered mountain range with pine trees in foreground, blue sky with scattered clouds, digital art style with cold color palette" class="background-image" />
+    </div>
+
+    <!-- Sakura Animation -->
+    <div class="sakura-container" id="sakuraContainer"></div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <header>
+            <a href="#" class="logo">
+                <span class="logo-icon">M</span>
+                Monadscam
+            </a>
+            
+            <div class="wallet-container" id="walletContainer">
+                <button class="wallet-btn" id="connectWalletBtn">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/cee96699-f90f-4de4-9bc3-918de0ec15e2.png" alt="Wallet connect icon" />
+                    Connect Wallet
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Stake Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Stake Tokens</h2>
+                    <span class="card-apy">APY 12.5%</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-stats">
+                        <div class="stat">
+                            <span class="stat-value" id="stakedBalance">0.00</span>
+                            <span class="stat-label">Your Staked</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="availableRewards">0.00</span>
+                            <span class="stat-label">Available Rewards</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="stakeAmount" class="input-label">Amount to Stake</label>
+                        <input type="number" id="stakeAmount" class="input-field" placeholder="0.0" />
+                        <button class="input-max">MAX</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="stakeBtn">Stake</button>
+            </div>
+
+            <!-- Unstake Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Unstake Tokens</h2>
+                </div>
+                <div class="card-body">
+                    <div class="card-stats">
+                        <div class="stat">
+                            <span class="stat-value" id="totalStaked">0.00</span>
+                            <span class="stat-label">Total Staked</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="totalRewards">0.00</span>
+                            <span class="stat-label">Total Rewards</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="unstakeAmount" class="input-label">Amount to Unstake</label>
+                        <input type="number" id="unstakeAmount" class="input-field" placeholder="0.0" />
+                        <button class="input-max">MAX</button>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" id="unstakeBtn">Unstake</button>
+                <button class="btn btn-primary" id="claimBtn" style="margin-top: 1rem;">Claim Rewards</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wallet Modal -->
+    <div class="modal" id="walletModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Connect Wallet</h3>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="wallet-options">
+                <div class="wallet-option" id="metamaskOption">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/4987fab6-8319-4156-8dfa-33e9a3d0c31f.png" alt="MetaMask wallet fox logo" />
+                    <span class="wallet-name">MetaMask</span>
+                </div>
+                <div class="wallet-option" id="okxOption">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/61d2c4eb-366f-4986-a7a9-548f34fa4229.png" alt="OKX wallet logo with blue X symbol" />
+                    <span class="wallet-name">OKX Wallet</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sakura Animation
+        function createSakura() {
+            const sakuraContainer = document.getElementById('sakuraContainer');
+            const sakura = document.createElement('div');
+            sakura.className = 'sakura';
+            
+            // Random properties
+            const left = Math.random() * 100;
+            const size = Math.random() * 20 + 10;
+            const animationDuration = Math.random() * 10 + 10;
+            const animationDelay = Math.random() * 5;
+            const opacity = Math.random() * 0.5 + 0.3;
+            const blur = Math.random() * 2;
+            
+            sakura.style.left = `${left}%`;
+            sakura.style.width = `${size}px`;
+            sakura.style.height = `${size}px`;
+            sakura.style.backgroundImage = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path fill='%23ffb7c5' d='M50 0C55 20 60 25 80 25C60 25 55 35 50 60C45 35 40 25 20 25C40 25 45 20 50 0Z'/></svg>")`;
+            sakura.style.animationDuration = `${animationDuration}s`;
+            sakura.style.animationDelay = `${animationDelay}s`;
+            sakura.style.opacity = opacity;
+            sakura.style.filter = `blur(${blur}px)`;
+            
+            sakuraContainer.appendChild(sakura);
+            
+            // Remove after animation completes
+            setTimeout(() => {
+                sakura.remove();
+            }, animationDuration * 1000);
+        }
+        
+        // Create multiple sakura petals
+        for (let i = 0; i < 15; i++) {
+            setTimeout(createSakura, i * 1000);
+        }
+        
+        // Continue creating sakura petals
+        setInterval(() => {
+            createSakura();
+        }, 5000);
+
+        // Wallet Connection
+        const connectWalletBtn = document.getElementById('connectWalletBtn');
+        const walletModal = document.getElementById('walletModal');
+        const closeModal = document.getElementById('closeModal');
+        const walletContainer = document.getElementById('walletContainer');
+        const metamaskOption = document.getElementById('metamaskOption');
+        const okxOption = document.getElementById('okxOption');
+
+        connectWalletBtn.addEventListener('click', () => {
+            walletModal.classList.add('active');
+        });
+
+        closeModal.addEventListener('click', () => {
+            walletModal.classList.remove('active');
+        });
+
+        // Wallet connection functions
+        async function connectMetaMask() {
+            try {
+                if (window.ethereum) {
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    updateWalletUI(accounts[0]);
+                    walletModal.classList.remove('active');
+                } else {
+                    alert('Please install MetaMask to connect');
+                }
+            } catch (error) {
+                console.error('Error connecting to MetaMask:', error);
+            }
+        }
+
+        async function connectOKX() {
+            try {
+                if (window.okxwallet) {
+                    const accounts = await window.okxwallet.request({ method: 'eth_requestAccounts' });
+                    updateWalletUI(accounts[0]);
+                    walletModal.classList.remove('active');
+                } else {
+                    alert('Please install OKX Wallet to connect');
+                }
+            } catch (error) {
+                console.error('Error connecting to OKX Wallet:', error);
+            }
+        }
+
+        metamaskOption.addEventListener('click', connectMetaMask);
+        okxOption.addEventListener('click', connectOKX);
+
+        // Update wallet UI after connection
+        function updateWalletUI(address) {
+            walletContainer.innerHTML = '';
+            
+            const walletElement = document.createElement('div');
+            walletElement.className = 'connected-wallet';
+            walletElement.innerHTML = `
+                <div class="wallet-avatar">${address.substring(2, 4)}</div>
+                <span class="wallet-address">${address.substring(0, 6)}...${address.substring(38)}</span>
+                <button class="wallet-disconnect" id="disconnectWallet">×</button>
+            `;
+            
+            walletContainer.appendChild(walletElement);
+            
+            const disconnectBtn = document.getElementById('disconnectWallet');
+            disconnectBtn.addEventListener('click', () => {
+                walletContainer.innerHTML = '';
+                walletContainer.appendChild(connectWalletBtn);
+                // Reset any staking data if needed
+            });
+        }
+
+        // Staking functions
+        const stakeBtn = document.getElementById('stakeBtn');
+        const unstakeBtn = document.getElementById('unstakeBtn');
+        const claimBtn = document.getElementById('claimBtn');
+        const stakeAmount = document.getElementById('stakeAmount');
+        const unstakeAmount = document.getElementById('unstakeAmount');
+
+        // These would be replaced with actual contract calls
+        stakeBtn.addEventListener('click', () => {
+            const amount = stakeAmount.value;
+            if (amount > 0) {
+                alert(`Staking ${amount} tokens... (This would call smart contract in real implementation)`);
+                stakeAmount.value = '';
+            } else {
+                alert('Please enter a valid amount');
+            }
+        });
+
+        unstakeBtn.addEventListener('click', () => {
+            const amount = unstakeAmount.value;
+            if (amount > 0) {
+                alert(`Unstaking ${amount} tokens... (This would call smart contract in real implementation)`);
+                unstakeAmount.value = '';
+            } else {
+                alert('Please enter a valid amount');
+            }
+        });
+
+        claimBtn.addEventListener('click', () => {
+            alert('Claiming rewards... (This would call smart contract in real implementation)');
+        });
+
+        // Set max amount for staking/unstaking
+        document.querySelectorAll('.input-max').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const input = e.target.previousElementSibling;
+                input.value = '1000'; // This would be the user's balance in a real implementation
+            });
+        });
+    </script>
+</body>
+</html>
+
